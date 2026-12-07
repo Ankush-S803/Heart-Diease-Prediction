@@ -1,23 +1,257 @@
 # Heart Risk Check
 
 A small web app that estimates the chance of heart disease from 15 health and
-lifestyle answers, built with scikit-learn and FastAPI.
+lifestyle answers. A calibrated scikit-learn pipeline is served by FastAPI,
+which also serves the frontend, so it deploys as one Docker container.
 
 > **Read this first.** On the dataset this project uses, no model we tried does
 > better than chance (test ROC-AUC 0.473, 95% CI 0.441–0.506). The app is a sound,
 > honestly evaluated ML pipeline, but its estimates are **not informative**
 > about any real person. See the [model card](#model-card).
 
-## Training
+**Live demo:** _coming soon: add your Render URL here_ (e.g. `https://heart-risk-check.onrender.com`)
+
+[![CI](https://github.com/Ankush-S803/Heart-Diease-Prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/Ankush-S803/Heart-Diease-Prediction/actions/workflows/ci.yml)
+
+| The form | A result | Model performance page |
+|---|---|---|
+| ![Form](docs/screenshots/form.png) | ![Result](docs/screenshots/result.png) | ![Performance](docs/screenshots/performance.png) |
+
+## Contents
+
+- [Run it locally](#run-it-locally)
+- [Architecture](#architecture)
+- [API](#api)
+- [Retrain the model](#retrain-the-model)
+- [Tests and CI](#tests-and-ci)
+- [Deploy to Render (free tier)](#deploy-to-render-free-tier)
+- [Deploy to Hugging Face Spaces](#deploy-to-hugging-face-spaces)
+- [Configuration](#configuration)
+- [Model card](#model-card)
+
+## Run it locally
+
+With Docker (one command):
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:8000.
+
+Without Docker (Python 3.13):
+
+```bash
+python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && uvicorn app.main:app --reload
+```
+
+The trained model is committed, so neither route needs the dataset.
+
+## Architecture
+
+```
+                 ┌───────────────────────── one container ─────────────────────────┐
+ browser ──────► │ gunicorn ─► uvicorn worker ─► FastAPI (app/main.py)               │
+  GET /          │                                 ├─ /, /performance  → static/*.html│
+  GET /static/*  │                                 ├─ /static, /reports (StaticFiles) │
+  POST /predict  │                                 ├─ POST /predict ─► schemas.py     │
+  GET /health    │                                 │     (Pydantic)   └► predictor.py │
+                 │                                 │                       │          │
+                 │                                 │      models/model.joblib (one    │
+                 │                                 │      calibrated sklearn Pipeline)│
+                 │                                 └─ GET /metrics-summary ◄─ reports/│
+                 └──────────────────────────────────────────────────────────────────┘
+
+ training/train.py (offline): data/heart_disease.csv ─► split ─► tune 5 models (CV)
+   ─► select ─► calibrate ─► threshold ─► test once ─► models/ + reports/
+```
+
+```
+app/
+  main.py        routes, CORS, rate limit, logging, security headers, static files
+  schemas.py     Pydantic request/response models (ranges, enums)
+  predictor.py   loads the pipeline once; probability, risk band, top factors
+  ml.py          feature lists, engineered features, ColumnTransformer, data loading
+static/          index.html, performance.html, css/, js/, fonts/ (no frameworks)
+models/          model.joblib + model_meta.json (threshold, bands, reference profile)
+reports/         metrics.json + SVG plots
+training/        train.py, plots.py
+tests/           pytest: API and model
+data/            dataset goes here (not committed, see data/README.md)
+```
+
+The frontend is plain HTML, CSS and JavaScript (about 20 KB) with self-hosted
+fonts. It calls the API with relative URLs, so it works on any host.
+
+## API
+
+Interactive docs are served at `/docs`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/predict` | Estimate for one person |
+| `GET` | `/health` | Liveness and model info (used by Docker and Render) |
+| `GET` | `/metrics-summary` | Test metrics, CV results and training ranges for the UI |
+| `GET` | `/`, `/performance` | Web pages |
+
+`POST /predict` request:
+
+```json
+{
+  "age": 55, "gender": "Male", "bmi": 28.5, "blood_pressure": 140,
+  "cholesterol": 230, "crp_level": 4.2, "homocysteine": 14.0,
+  "smoking": "Yes", "family_history": "No", "diabetes": "No", "high_bp": "Yes",
+  "exercise_habits": "Low", "stress_level": "Medium",
+  "sugar_consumption": "Medium", "alcohol": "Low"
+}
+```
+
+| Field | Allowed |
+|---|---|
+| `age` | whole number, 18–100 |
+| `blood_pressure` (systolic, mmHg) | whole number, 70–250 |
+| `bmi` | 12–70 |
+| `cholesterol` (mg/dL) | 80–500 |
+| `crp_level` (mg/L) | 0–200 |
+| `homocysteine` (µmol/L) | 1–100 |
+| `gender` | `Female`, `Male` |
+| `smoking`, `family_history`, `diabetes`, `high_bp` | `Yes`, `No` |
+| `exercise_habits`, `stress_level`, `sugar_consumption` | `Low`, `Medium`, `High` |
+| `alcohol` | `None`, `Low`, `Medium`, `High` |
+
+Values must match exactly (`"yes"` is rejected), and unknown fields are
+rejected. Values inside these limits but outside the training data's range
+(e.g. blood pressure below 120) are accepted, with a warning in the response.
+
+Response:
+
+```json
+{
+  "probability": 0.2112, "probability_pct": 21.1,
+  "risk_level": "average", "base_rate_pct": 20.0, "flagged": null,
+  "top_factors": [
+    {"feature": "sugar_consumption", "label": "Sugar intake", "value": "High",
+     "typical": "Low", "effect_pct_points": 1.12, "direction": "up"}
+  ],
+  "warnings": [],
+  "model": "logistic_regression", "model_trained_at": "…",
+  "disclaimer": "Statistical estimate for learning purposes only. …"
+}
+```
+
+- `risk_level` compares the probability with the training base rate:
+  `lower` (< 90% of it), `average`, or `higher` (≥ 110% of it).
+- `flagged` is `null` because the model doesn't support a yes/no rule (see
+  the model card).
+- `top_factors` replaces each answer with the most typical one in the training
+  data and reports how far the probability moves.
+
+Errors return `422` with `{"message": "Invalid input for: age", "detail": [...]}`,
+and `429` with `Retry-After` when the rate limit is hit.
+
+## Retrain the model
 
 ```bash
 pip install -r requirements-dev.txt
 # put the dataset at data/heart_disease.csv (see data/README.md)
-python -m training.train           # ~3 min on 4 cores
+python -m training.train            # ~3 min on 4 cores; --n-iter 40 for a wider search
 ```
 
-The run writes `models/model.joblib` (one calibrated sklearn Pipeline),
-`models/model_meta.json`, `reports/metrics.json` and the SVG plots in `reports/`.
+This rewrites `models/` and `reports/`. Commit both, and the app and the
+performance page pick up the new numbers. Some explanatory sentences in
+`static/performance.html` quote today's numbers; reread them after
+retraining on different data. `scikit-learn` is pinned because a pickled
+pipeline should be loaded with the version that trained it, and a test
+enforces this.
+
+## Tests and CI
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+There are 51 tests covering `/predict` (valid input, boundaries, invalid values
+and types, missing and unknown fields, malformed JSON), out-of-range warnings,
+`/health`, `/metrics-summary`, static files, security headers, CORS, rate
+limiting, model loading, imputation, determinism, the version pin, and a
+regression test for the old sugar-consumption bug.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs them on every push and pull
+request. It then builds the Docker image, starts it and checks `/health` and
+`/predict`.
+
+## Deploy to Render (free tier)
+
+The repo includes a Render Blueprint (`render.yaml`) that builds the
+`Dockerfile`. No secrets are needed.
+
+1. Make sure the code is on the `main` branch on GitHub. `render.yaml` deploys
+   `main`; edit `branch:` there to deploy another branch.
+2. Sign in at [dashboard.render.com](https://dashboard.render.com) with GitHub.
+3. Click **New +** → **Blueprint**.
+4. Under **Connect a repository**, choose `Heart-Diease-Prediction`. If it
+   isn't listed, click **Configure account** and give Render access to the repo.
+5. Render reads `render.yaml` and shows one web service, `heart-risk-check`,
+   on the **Free** plan. Leave `ALLOWED_ORIGINS` empty (the frontend is
+   same-origin) and click **Apply**.
+6. Wait for the first build, about 3–6 minutes. Follow it under
+   **heart-risk-check** → **Logs**. It's live when Render shows **Deploy live**
+   and the health check on `/health` passes.
+7. Open the URL at the top of the service page, e.g.
+   `https://heart-risk-check.onrender.com`. The subdomain may carry a suffix
+   if the name is taken.
+8. Paste that URL into the **Live demo** line at the top of this README.
+
+Every push to `main` then redeploys automatically.
+
+Free-tier notes:
+- The service sleeps after 15 minutes without traffic. The first request after
+  that takes about a minute while it wakes.
+- 512 MB RAM and 0.1 CPU. The app uses about 145 MB with one worker.
+- No blueprint? **New +** → **Web Service** → pick the repo →
+  Language **Docker** → Instance type **Free** → set **Health Check Path** to
+  `/health` → add env var `TRUST_PROXY=1` → **Create Web Service**.
+
+## Deploy to Hugging Face Spaces
+
+The same Docker image runs on a Docker Space. `deploy/huggingface/README.md`
+holds the Space metadata (`sdk: docker`, `app_port: 8000`).
+
+1. On huggingface.co: **New Space** → name it → SDK **Docker** → template
+   **Blank** → hardware **CPU basic (free)** → **Create Space**.
+2. Create a token: **Settings** → **Access Tokens** → **New token** → type
+   **Write**.
+3. In the GitHub repo: **Settings** → **Secrets and variables** →
+   **Actions**:
+   - **Secrets** tab: add `HF_TOKEN` = the token.
+   - **Variables** tab: add `HF_SPACE` = `your-username/your-space-name`.
+4. **Actions** → **Deploy to Hugging Face Spaces** → **Run workflow**.
+   It uploads the app with the Space README. The upload API handles the
+   binary files (fonts, model), which a plain `git push` to a Space would
+   reject without Git LFS/Xet.
+5. The Space builds the Dockerfile and goes live at
+   `https://huggingface.co/spaces/<user>/<space>`.
+
+Set `TRUST_PROXY=1` under the Space's **Settings** → **Variables and secrets**
+so rate limiting sees real client IPs.
+
+## Configuration
+
+All optional environment variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `8000` | Port to bind. Render and HF set it themselves |
+| `WEB_CONCURRENCY` | `1` | Gunicorn workers (each ~130 MB) |
+| `RATE_LIMIT` | `30` | `/predict` requests per minute per client IP, **per worker** |
+| `TRUST_PROXY` | `0` | `1` = take the client IP from `X-Forwarded-For` (set it behind Render/HF; leave it off when exposed directly, since the header can be forged) |
+| `ALLOWED_ORIGINS` | empty | Comma-separated origins allowed to call the API cross-site. Empty = same-origin only |
+| `LOG_LEVEL` | `info` | Request logs never include the submitted health data |
+
+The rate limiter is in memory. With N workers or N instances the effective
+limit is up to N × `RATE_LIMIT`. Use Redis or your proxy's limiter if you
+scale out.
 
 ---
 
@@ -164,4 +398,10 @@ your heart, talk to a doctor.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts in `static/fonts/` are under the SIL Open Font
+License (see `static/fonts/LICENSE.txt`). The dataset is not part of this
+repository. Check its licence on Kaggle before redistributing it.
+
+`heart_disease_prediction.ipynb` is the original exploratory notebook. It's
+kept for history and still contains the leaky preprocessing described in the
+model card. `training/train.py` is the source of truth.

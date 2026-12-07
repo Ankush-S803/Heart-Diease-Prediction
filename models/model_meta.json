@@ -1,6 +1,6 @@
 {
   "model_name": "logistic_regression",
-  "trained_at": "2026-12-07T06:29:41+00:00",
+  "trained_at": "2026-12-07T06:42:28+00:00",
   "input_features": [
     "age",
     "blood_pressure",

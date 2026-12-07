@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T06:29:41+00:00",
+  "generated_at": "2026-12-07T06:42:28+00:00",
   "dataset": {
     "file": "heart_disease.csv",
     "sha256": "976a5729633b503a782a8778812fd0c2114f9e35bb2c798ba5efa6477e4efdab",
@@ -33,7 +33,7 @@
         "C": 0.001,
         "class_weight": "balanced"
       },
-      "search_seconds": 2.9
+      "search_seconds": 3.5
     },
     "svm_rbf": {
       "cv_roc_auc_mean": 0.5229,
@@ -45,7 +45,7 @@
         "class_weight": "balanced",
         "gamma": 0.0012
       },
-      "search_seconds": 41.1
+      "search_seconds": 42.8
     },
     "random_forest": {
       "cv_roc_auc_mean": 0.5251,
@@ -58,7 +58,7 @@
         "max_features": "sqrt",
         "min_samples_leaf": 14
       },
-      "search_seconds": 67.9
+      "search_seconds": 68.8
     },
     "gradient_boosting": {
       "cv_roc_auc_mean": 0.5153,
@@ -71,7 +71,7 @@
         "n_estimators": 109,
         "subsample": 0.8253
       },
-      "search_seconds": 39.0
+      "search_seconds": 39.4
     },
     "lightgbm": {
       "cv_roc_auc_mean": 0.5187,
@@ -89,7 +89,7 @@
         "subsample": 0.6362,
         "subsample_freq": 1
       },
-      "search_seconds": 7.0
+      "search_seconds": 7.5
     }
   },
   "test_scores_all_models": {
@@ -304,5 +304,5 @@
     "pandas": "3.1.2",
     "numpy": "2.5.5"
   },
-  "train_seconds": 172.4
+  "train_seconds": 176.9
 }

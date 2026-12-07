@@ -584,6 +584,7 @@ main.wrap { padding-block: var(--space-7) var(--space-8); }
 .prose-section { margin-bottom: var(--space-7); }
 .prose-section > h2 { margin-bottom: var(--space-4); }
 .prose-section > p { color: var(--ink-2); }
+.prose-section > p.report-date { margin-top: var(--space-5); color: var(--ink-3); }
 
 .table-scroll { overflow-x: auto; margin-top: var(--space-5); }
 table { border-collapse: collapse; width: 100%; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
