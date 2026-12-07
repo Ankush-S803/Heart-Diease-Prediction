@@ -1,33 +1,187 @@
 # Heart Risk Check
 
-A small web app that estimates the chance of heart disease from 15 health and
-lifestyle answers. A calibrated scikit-learn pipeline is served by FastAPI,
-which also serves the frontend, so it deploys as one Docker container.
+**Estimate the chance of heart disease from 15 health and lifestyle answers,
+with an honest account of how far to trust the number.**
 
-> **Read this first.** On the dataset this project uses, no model we tried does
-> better than chance (test ROC-AUC 0.473, 95% CI 0.441–0.506). The app is a sound,
-> honestly evaluated ML pipeline, but its estimates are **not informative**
-> about any real person. See the [model card](#model-card).
-
-**Live demo:** _coming soon: add your Render URL here_ (e.g. `https://heart-risk-check.onrender.com`)
+### [Open the live app → heart-risk-check-ycny.onrender.com](https://heart-risk-check-ycny.onrender.com)
 
 [![CI](https://github.com/Ankush-S803/Heart-Diease-Prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/Ankush-S803/Heart-Diease-Prediction/actions/workflows/ci.yml)
+![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-F7931E?logo=scikitlearn&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+[![Deployed on Render](https://img.shields.io/badge/deployed%20on-Render-46E3B7?logo=render&logoColor=white)](https://heart-risk-check-ycny.onrender.com)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+
+| | |
+|---|---|
+| **App** | [https://heart-risk-check-ycny.onrender.com](https://heart-risk-check-ycny.onrender.com) |
+| **How well the model works** | [https://heart-risk-check-ycny.onrender.com/performance](https://heart-risk-check-ycny.onrender.com/performance) |
+| **API docs (Swagger)** | [https://heart-risk-check-ycny.onrender.com/docs](https://heart-risk-check-ycny.onrender.com/docs) |
+| **Health check** | [https://heart-risk-check-ycny.onrender.com/health](https://heart-risk-check-ycny.onrender.com/health) |
+
+> Hosted on Render's free plan. After 15 minutes without visitors it goes to
+> sleep, and the first page load can take about 50 seconds while it wakes up.
 
 | The form | A result | Model performance page |
 |---|---|---|
 | ![Form](docs/screenshots/form.png) | ![Result](docs/screenshots/result.png) | ![Performance](docs/screenshots/performance.png) |
 
+> **Not a medical diagnosis.** On the dataset this project uses, no model we
+> tried does better than chance (test ROC-AUC 0.473, 95% CI 0.441–0.506). The
+> estimates are **not informative** about any real person. See the
+> [model card](#model-card).
+
 ## Contents
 
-- [Run it locally](#run-it-locally)
+- [About the project](#about-the-project)
+- [Highlights](#highlights)
+- [Tech stack](#tech-stack)
 - [Architecture](#architecture)
+- [Run it locally](#run-it-locally)
 - [API](#api)
 - [Retrain the model](#retrain-the-model)
 - [Tests and CI](#tests-and-ci)
-- [Deploy to Render (free tier)](#deploy-to-render-free-tier)
-- [Deploy to Hugging Face Spaces](#deploy-to-hugging-face-spaces)
+- [Deployment](#deploy-to-render-free-tier)
 - [Configuration](#configuration)
 - [Model card](#model-card)
+
+## About the project
+
+You answer 15 questions about age, sex, BMI, blood pressure, medical history,
+lifestyle and three blood markers. The app returns:
+
+- a **calibrated probability** of heart disease, compared with the average
+  person in the data (20%), on a plain 0–100% bar;
+- the **three answers that moved the estimate most**, and in which direction;
+- a **"how much to trust this"** note built from the model's real test scores,
+  plus a medical disclaimer.
+
+It started as a notebook and a logistic regression with a 52% accuracy
+score. Rebuilding it properly turned up a few things:
+
+- **Data leakage:** the scaler and the imputation were fit on all rows before
+  the train/test split.
+- **A silent bug:** one feature (sugar intake) was always 0.
+- **No signal in the dataset:** five tuned model families all perform at
+  chance on held-out data.
+
+So the project became a case study in doing ML **honestly**. It has a
+leak-free pipeline, a fair model comparison, calibrated probabilities, an
+evaluation that reports the real numbers, and an app that tells users plainly
+what those numbers mean. The same pipeline, API and UI would work unchanged
+with a real clinical dataset.
+
+## Highlights
+
+**Machine learning** (`training/`, `app/ml.py`)
+- One scikit-learn `Pipeline` (feature engineering → `ColumnTransformer` →
+  model), saved as a single `joblib` file, so training and serving can't drift
+  apart.
+- Logistic regression, SVM, random forest, gradient boosting and LightGBM,
+  tuned with `RandomizedSearchCV` under stratified 5-fold CV. Selection uses
+  the one-standard-error rule.
+- `CalibratedClassifierCV` for meaningful percentages (Brier 0.250 → 0.1605).
+- The decision threshold is tuned for recall (F2), with a guard that detects
+  when the model can't beat "flag everyone".
+- Bootstrap confidence intervals, permutation importance, and seven report
+  plots plus `metrics.json`.
+
+**Backend** (`app/`)
+- FastAPI with Pydantic validation (ranges, enums, unknown fields rejected)
+  and clear 422 errors.
+- `/predict`, `/health` and `/metrics-summary`, with the web pages served from
+  the same service.
+- Per-IP rate limiting, opt-in CORS, a Content-Security-Policy, request IDs,
+  and logging that never records submitted health data.
+
+**Frontend** (`static/`)
+- Plain HTML, CSS and JavaScript, no framework (about 20 KB plus
+  self-hosted fonts).
+- Accessible: real labels, keyboard-friendly segmented controls, an error
+  summary, AA contrast, and zero layout shift.
+- Responsive down to 375px wide.
+
+**Engineering**
+- 51 pytest tests. GitHub Actions runs them on every push, then builds and
+  smoke-tests the Docker image.
+- Docker on Python 3.13 slim, with a non-root user and gunicorn + uvicorn,
+  using about 145 MB of RAM.
+- One-click deploy to Render (`render.yaml`), plus a Hugging Face Spaces
+  workflow.
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Model | scikit-learn 1.9, LightGBM, pandas, NumPy |
+| Evaluation & plots | scikit-learn metrics, matplotlib (SVG) |
+| API | FastAPI, Pydantic v2 |
+| Server | gunicorn + uvicorn worker |
+| Frontend | HTML, CSS, vanilla JavaScript; Source Serif 4 + Public Sans |
+| Tests & CI | pytest, GitHub Actions |
+| Packaging & hosting | Docker, Render (free plan) |
+
+## Architecture
+
+**At request time:** one container serves both the website and the API.
+
+```mermaid
+flowchart LR
+    U[Browser] -->|"GET /, /performance"| F["FastAPI<br/>app/main.py"]
+    U -->|"POST /predict (JSON)"| F
+    U -->|"GET /metrics-summary"| F
+    subgraph C["Docker container on Render: gunicorn + uvicorn"]
+        F --> V["Pydantic validation<br/>app/schemas.py"]
+        V --> P["Predictor<br/>app/predictor.py"]
+        P --> M[("models/model.joblib<br/>calibrated Pipeline")]
+        F --> S[("static/<br/>HTML, CSS, JS, fonts")]
+        F --> R[("reports/<br/>metrics.json, plots")]
+    end
+```
+
+**At training time:** offline, run by hand, and its outputs are committed.
+
+```mermaid
+flowchart LR
+    D[("data/heart_disease.csv")] --> SP["Stratified 80/20 split"]
+    SP -->|train 8,000| CV["Tune 5 models<br/>stratified 5-fold CV"]
+    CV --> SEL["Select: best ROC-AUC,<br/>simplest within 1 SE"]
+    SEL --> CAL["Calibrate (sigmoid)<br/>+ F2 threshold on OOF"]
+    CAL --> OUT[("models/ + reports/")]
+    SP -->|test 2,000, scored once| EV["Evaluate:<br/>ROC/PR-AUC, Brier, CI"]
+    CAL --> EV --> OUT
+```
+
+**What happens on `POST /predict`:**
+
+1. Pydantic checks every field: the range for numbers, an allowed value for
+   choices. Bad input gets a 422 that names the field.
+2. The pipeline engineers features (cholesterol/BMI, age × BP), imputes,
+   scales and encodes, then returns a calibrated probability.
+3. Each answer is swapped for the most typical one in the training data, to
+   measure which answers moved the estimate most.
+4. The probability is compared with the 20% base rate (lower / about average
+   / higher), and any input outside the training data's range is flagged.
+
+**Project layout:**
+
+```
+app/
+  main.py        routes, CORS, rate limit, logging, security headers, static files
+  schemas.py     Pydantic request/response models (ranges, enums)
+  predictor.py   loads the pipeline once; probability, risk band, top factors
+  ml.py          feature lists, engineered features, ColumnTransformer, data loading
+static/          index.html, performance.html, css/, js/, fonts/ (no frameworks)
+models/          model.joblib + model_meta.json (threshold, bands, reference profile)
+reports/         metrics.json + SVG plots
+training/        train.py, plots.py
+tests/           pytest: API and model
+data/            dataset goes here (not committed, see data/README.md)
+deploy/          Hugging Face Spaces metadata
+render.yaml      Render Blueprint
+Dockerfile       production image
+```
 
 ## Run it locally
 
@@ -46,42 +200,6 @@ python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt 
 ```
 
 The trained model is committed, so neither route needs the dataset.
-
-## Architecture
-
-```
-                 ┌───────────────────────── one container ─────────────────────────┐
- browser ──────► │ gunicorn ─► uvicorn worker ─► FastAPI (app/main.py)               │
-  GET /          │                                 ├─ /, /performance  → static/*.html│
-  GET /static/*  │                                 ├─ /static, /reports (StaticFiles) │
-  POST /predict  │                                 ├─ POST /predict ─► schemas.py     │
-  GET /health    │                                 │     (Pydantic)   └► predictor.py │
-                 │                                 │                       │          │
-                 │                                 │      models/model.joblib (one    │
-                 │                                 │      calibrated sklearn Pipeline)│
-                 │                                 └─ GET /metrics-summary ◄─ reports/│
-                 └──────────────────────────────────────────────────────────────────┘
-
- training/train.py (offline): data/heart_disease.csv ─► split ─► tune 5 models (CV)
-   ─► select ─► calibrate ─► threshold ─► test once ─► models/ + reports/
-```
-
-```
-app/
-  main.py        routes, CORS, rate limit, logging, security headers, static files
-  schemas.py     Pydantic request/response models (ranges, enums)
-  predictor.py   loads the pipeline once; probability, risk band, top factors
-  ml.py          feature lists, engineered features, ColumnTransformer, data loading
-static/          index.html, performance.html, css/, js/, fonts/ (no frameworks)
-models/          model.joblib + model_meta.json (threshold, bands, reference profile)
-reports/         metrics.json + SVG plots
-training/        train.py, plots.py
-tests/           pytest: API and model
-data/            dataset goes here (not committed, see data/README.md)
-```
-
-The frontend is plain HTML, CSS and JavaScript (about 20 KB) with self-hosted
-fonts. It calls the API with relative URLs, so it works on any host.
 
 ## API
 
@@ -183,8 +301,10 @@ request. It then builds the Docker image, starts it and checks `/health` and
 
 ## Deploy to Render (free tier)
 
-The repo includes a Render Blueprint (`render.yaml`) that builds the
-`Dockerfile`. No secrets are needed.
+**Live at [https://heart-risk-check-ycny.onrender.com](https://heart-risk-check-ycny.onrender.com).** Every push to `main` redeploys automatically.
+
+To deploy your own copy: the repo includes a Render Blueprint
+(`render.yaml`) that builds the `Dockerfile`. No secrets are needed.
 
 1. Make sure the code is on the `main` branch on GitHub. `render.yaml` deploys
    `main`; edit `branch:` there to deploy another branch.
@@ -201,9 +321,7 @@ The repo includes a Render Blueprint (`render.yaml`) that builds the
 7. Open the URL at the top of the service page, e.g.
    `https://heart-risk-check.onrender.com`. The subdomain may carry a suffix
    if the name is taken.
-8. Paste that URL into the **Live demo** line at the top of this README.
-
-Every push to `main` then redeploys automatically.
+8. Put that URL in the links at the top of this README.
 
 Free-tier notes:
 - The service sleeps after 15 minutes without traffic. The first request after
