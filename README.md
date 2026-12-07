@@ -1,158 +1,167 @@
-# ❤️ Heart Disease Prediction
+# Heart Risk Check
 
-A full-stack machine learning web application that predicts heart disease risk based on patient health parameters. It uses a **Logistic Regression** model served through a **FastAPI** backend, with a modern, responsive frontend dashboard.
+A small web app that estimates the chance of heart disease from 15 health and
+lifestyle answers, built with scikit-learn and FastAPI.
 
-![Python](https://img.shields.io/badge/Python-3.8+-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikit-learn&logoColor=white)
+> **Read this first.** On the dataset this project uses, no model we tried does
+> better than chance (test ROC-AUC 0.47, 95% CI 0.44–0.51). The app is a sound,
+> honestly evaluated ML pipeline, but its estimates are **not informative**
+> about any real person. See the [model card](#model-card).
 
----
-
-## 🔍 Overview
-
-**CardioGuard AI** takes in patient details — age, gender, blood pressure, cholesterol, BMI, lifestyle factors, and biomarkers — and returns:
-
-- **Heart disease probability** (percentage)
-- **Risk level** classification (Low / Medium / High)
-- **Safety verdict** (Safe / Warning / At Risk)
-
-The prediction is visualized through an interactive gauge, probability bars, and a clear risk summary on the dashboard.
-
----
-
-## 🏗️ Architecture
-
-```
-┌──────────────────┐        POST /predict        ┌──────────────────────┐
-│   Frontend UI    │  ──────────────────────────► │   FastAPI Backend    │
-│   (index.html)   │  ◄──────────────────────────  │   (main.py)          │
-│                  │        JSON response         │                      │
-└──────────────────┘                              │  model.pkl           │
-                                                  │  scaler.pkl          │
-                                                  └──────────────────────┘
-```
-
----
-
-## 📂 Project Structure
-
-| File | Description |
-|------|-------------|
-| `train_model.py` | Trains the Logistic Regression model, performs feature engineering, and exports `model.pkl` & `scaler.pkl` |
-| `main.py` | FastAPI server that loads the trained model and exposes the `/predict` endpoint |
-| `index.html` | Single-page frontend dashboard with a modern dark-themed UI |
-| `model.pkl` | Serialized trained Logistic Regression model |
-| `scaler.pkl` | Serialized StandardScaler fitted on training data |
-| `heart_disease_prediction.ipynb` | Jupyter notebook with exploratory data analysis and model experimentation |
-
----
-
-## ⚙️ Features
-
-- **17 input features** including clinical values, medical history, and lifestyle indicators
-- **Feature engineering** — cholesterol-to-BMI ratio and age × blood pressure interaction
-- **Balanced training** with `class_weight='balanced'` for handling class imbalance
-- **Real-time prediction** via a REST API endpoint
-- **Beautiful dark-themed UI** with animated gauge, probability bars, and risk badges
-- **Fully responsive** — works on desktop and mobile
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Python 3.8+
-- pip
-
-### Installation
+## Training
 
 ```bash
-# Clone the repository
-git clone https://github.com/Ankush-S803/Heart-Diease-Prediction.git
-cd Heart-Diease-Prediction
-
-# Install dependencies
-pip install fastapi uvicorn scikit-learn pandas numpy openpyxl
+pip install -r requirements-dev.txt
+# put the dataset at data/heart_disease.csv (see data/README.md)
+python -m training.train           # ~3 min on 4 cores
 ```
 
-### Run the Backend
-
-```bash
-uvicorn main:app --reload
-```
-
-The API will be available at `http://127.0.0.1:8000`.
-
-### Open the Frontend
-
-Open `index.html` in your browser. Fill in the patient details and click **Analyze Risk** to get the prediction.
+The run writes `models/model.joblib` (one calibrated sklearn Pipeline),
+`models/model_meta.json`, `reports/metrics.json` and the SVG plots in `reports/`.
 
 ---
 
-## 📡 API Reference
+## Model card
 
-### `POST /predict`
+### Dataset
 
-**Request Body:**
+- **Source:** Kaggle "Heart Disease" (oktayrdeki), 10,000 rows, 21 columns.
+  The original notebook read an `.xlsx` export of this same file; its printed
+  statistics (row count, missing-value counts, means) match it exactly.
+- **Target:** `Heart Disease Status`, 20% Yes and 80% No.
+- **Quality:** no duplicate rows, and about 0.25% missing values per column,
+  except alcohol (26%, see below). Every numeric column is close to uniformly
+  distributed, and every feature is almost independent of the target. On its
+  own, no column (including the 6 the app does not use) reaches a ROC-AUC
+  above 0.515. A gradient-boosted model on all 21 raw columns gets a CV ROC-AUC
+  of 0.50. This looks like synthetic data with no real signal.
 
-```json
-{
-  "age": 55,
-  "gender": "Male",
-  "blood_pressure": 140,
-  "cholesterol": 230,
-  "bmi": 28.5,
-  "smoking": "Yes",
-  "family_history": "No",
-  "diabetes": "No",
-  "high_bp": "Yes",
-  "exercise_habits": "Low",
-  "stress_level": "Medium",
-  "alcohol": "Low",
-  "sugar_consumption": "No",
-  "crp_level": 4.2,
-  "homocysteine": 14.0
-}
-```
+### Features
 
-**Response:**
+The same 15 inputs as the original app, plus the same two engineered features:
 
-```json
-{
-  "prediction": 1,
-  "label": "Heart Disease",
-  "heart_pct": 72.3,
-  "no_disease_pct": 27.7,
-  "risk_level": "High"
-}
-```
+| Group | Inputs |
+|---|---|
+| Numeric | age, blood_pressure (mmHg), cholesterol (mg/dL), bmi, crp_level (mg/L), homocysteine (µmol/L) |
+| Yes/No | gender, smoking, family_history, diabetes, high_bp |
+| Low / Medium / High | exercise_habits, stress_level, **sugar_consumption** |
+| None / Low / Medium / High | **alcohol** |
+| Engineered (inside the pipeline) | chol_bmi_ratio = cholesterol / bmi, age_bp_product = age × blood_pressure |
 
----
+Two inputs changed from the original:
 
-## 🛠️ Tech Stack
+- **sugar_consumption was a bug.** The data holds Low/Medium/High. The old code
+  mapped Yes/No and filled the rest with 0, so the feature was always 0. It is
+  now an ordinal Low/Medium/High input.
+- **alcohol gains a "None" level.** About 26% of alcohol values are blank,
+  against roughly 0.25% in every other column, and Low/Medium/High each cover
+  about 25% of rows. Blank is almost certainly the missing fourth answer
+  (doesn't drink). The old code filled it with the most common level, which
+  invented data for a quarter of the rows.
 
-| Layer | Technology |
-|-------|-----------|
-| **ML Model** | Logistic Regression (scikit-learn) |
-| **Backend** | FastAPI, Uvicorn |
-| **Frontend** | HTML, CSS, Vanilla JavaScript |
-| **Data Processing** | Pandas, NumPy |
-| **Serialization** | Pickle |
+The 6 columns the original app dropped stay dropped: low_hdl, high_ldl,
+triglyceride, sleep_hours and fasting_blood_sugar. Adding them doesn't change
+the result.
 
----
+### Leakage audit (what changed from `train_model.py`)
 
-## 📊 Model Details
+| Issue in the original | Fix |
+|---|---|
+| `StandardScaler` fit on all rows **before** the train/test split | Scaling sits inside the Pipeline and is fit on training folds only |
+| Median/mode imputation computed on the full dataset | `SimpleImputer` inside the Pipeline |
+| Hand-coded encoding, duplicated in `main.py` (training/serving skew risk) | `ColumnTransformer` + `OneHotEncoder` / `OrdinalEncoder`, saved with the model |
+| Engineered features computed twice, once in training and once in the API | A `FunctionTransformer` inside the Pipeline |
+| Duplicates not checked | Checked: none present |
+| Target leakage | None found. No feature is derived from the outcome |
 
-- **Algorithm:** Logistic Regression with balanced class weights
-- **Scaling:** StandardScaler normalization
-- **Train/Test Split:** 80/20 with stratified sampling
-- **Engineered Features:**
-  - `chol_bmi_ratio` — Cholesterol / BMI
-  - `age_bp_product` — Age × Blood Pressure
+### Method
 
----
+1. 80/20 stratified split (seed 42). The test split is scored once, at the end.
+2. Five model families, each tuned with `RandomizedSearchCV` (20 draws) under
+   stratified 5-fold CV on the training split, scored by ROC-AUC and PR-AUC.
+3. **Selection rule:** the highest mean CV ROC-AUC, then the *simplest* model
+   whose score is within one standard error of it. All five were within 1 SE,
+   so logistic regression was chosen.
+4. **Calibration:** `CalibratedClassifierCV(method="sigmoid", cv=5)`. It
+   matters here: balanced class weights push raw probabilities toward 50%, and
+   the uncalibrated Brier score was 0.250. Calibrated, it is 0.1605.
+5. **Decision threshold:** maximise F2 (recall counts twice as much as
+   precision, because a missed sick patient is worse than a false alarm) on
+   out-of-fold training predictions. A guard checks whether that rule beats
+   simply flagging everyone. Here it doesn't: the F2 optimum is "flag 100%".
+   So the model is marked `decision_rule_supported: false` and the app shows
+   no yes/no verdict.
 
-## 📝 License
+### Results
 
-This project is open source and available under the [MIT License](LICENSE).
+5-fold CV on the training split (mean ± sd):
+
+| Model | CV ROC-AUC | CV PR-AUC | Test ROC-AUC (for reference only) |
+|---|---|---|---|
+| **Logistic regression (chosen)** | 0.520 ± 0.022 | 0.215 | 0.472 |
+| SVM (RBF) | 0.523 ± 0.023 | 0.216 | 0.474 |
+| Random forest | 0.525 ± 0.027 | 0.222 | 0.494 |
+| Gradient boosting | 0.515 ± 0.021 | 0.207 | 0.472 |
+| LightGBM | 0.519 ± 0.020 | 0.217 | 0.508 |
+| No-skill baseline | 0.500 | 0.200 | 0.500 |
+
+The CV scores sit slightly above 0.5 because each is the best of 20 tuning
+draws on noise. The held-out set does not reproduce that edge.
+
+Held-out test set (2,000 rows, 400 positive), calibrated logistic regression:
+
+| Metric | Value | No-skill reference |
+|---|---|---|
+| ROC-AUC | **0.474** (95% CI 0.441–0.506) | 0.500 |
+| PR-AUC | 0.188 (95% CI 0.169–0.214) | 0.200 |
+| Brier score | 0.1605 | 0.1600 |
+| Predicted probabilities | 16.9% – 23.9% (median 19.9%) | 20% |
+
+At threshold = base rate (20%), the "above average" rule:
+
+| Accuracy | Precision | Recall | Specificity | F1 | Flagged |
+|---|---|---|---|---|---|
+| 0.513 | 0.185 | 0.423 | 0.535 | 0.257 | 45.7% |
+
+Confusion matrix at 20%: TN 856, FP 744, FN 231, TP 169.
+
+At the F2-optimal threshold (0.162) the model flags everyone: recall 1.00,
+precision 0.20, accuracy 0.20.
+
+For comparison, the original project reported 51.95% accuracy, precision 0.197
+and recall 0.458. That was chance-level too, and with leakage. The new pipeline
+did not make the model better: no pipeline could on this data. It makes the
+numbers **trustworthy**, and it makes the app say what they mean.
+
+Plots: [ROC](reports/roc_curve.svg) · [PR](reports/pr_curve.svg) ·
+[confusion matrix](reports/confusion_matrix.svg) ·
+[calibration](reports/calibration_curve.svg) ·
+[permutation importance](reports/feature_importance.svg) ·
+[model comparison](reports/model_comparison.svg) ·
+[threshold trade-off](reports/threshold_curve.svg). All numbers are in
+[`reports/metrics.json`](reports/metrics.json).
+
+### Limitations
+
+- **No predictive signal.** The estimates sit within a few points of the 20%
+  base rate for every input, and the "factors" behind them are noise. For
+  example, the model currently says being male slightly *lowers* risk, which
+  contradicts medical evidence.
+- **Synthetic-looking data.** Do not draw any conclusion about real patients
+  from it.
+- **Population.** Even with real data, a model only describes the population
+  it was trained on.
+- **What would make this useful:** a real clinical dataset, for example the
+  UCI Heart Disease (Cleveland) set or a cohort with real outcomes. The
+  pipeline, evaluation, API and UI work unchanged if `app/ml.py` is pointed at
+  the new columns.
+
+### Not a medical diagnosis
+
+This is a portfolio and learning project. It is not a medical device, gives no
+diagnosis, and must not inform any health decision. If you're worried about
+your heart, talk to a doctor.
+
+## License
+
+[MIT](LICENSE)

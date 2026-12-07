@@ -1,0 +1,12 @@
+# Runtime (API + model). Pinned to the versions the model was trained with;
+# scikit-learn must match exactly for the pickled pipeline to load safely.
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+gunicorn==27.0.1
+pydantic==2.14.4
+scikit-learn==1.9.1
+scipy==1.18.1
+numpy==2.5.5
+pandas==3.1.2
+joblib==1.6.0
+lightgbm==4.7.0

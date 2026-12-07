@@ -1,0 +1,308 @@
+{
+  "generated_at": "2026-12-07T06:24:52+00:00",
+  "dataset": {
+    "file": "heart_disease.csv",
+    "sha256": "976a5729633b503a782a8778812fd0c2114f9e35bb2c798ba5efa6477e4efdab",
+    "rows": 10000,
+    "duplicates_removed": 0,
+    "positive_rate": 0.2,
+    "train_rows": 8000,
+    "test_rows": 2000
+  },
+  "selection": {
+    "rule": "highest mean 5-fold CV ROC-AUC, then simplest model within one standard error",
+    "best_by_cv": "random_forest",
+    "within_one_se": [
+      "logistic_regression",
+      "svm_rbf",
+      "random_forest",
+      "gradient_boosting",
+      "lightgbm"
+    ],
+    "chosen": "logistic_regression",
+    "calibration": "CalibratedClassifierCV(method='sigmoid', cv=5)",
+    "threshold_rule": "maximise F2 on out-of-fold calibrated training predictions"
+  },
+  "cv_results": {
+    "logistic_regression": {
+      "cv_roc_auc_mean": 0.52,
+      "cv_roc_auc_std": 0.0215,
+      "cv_roc_auc_se": 0.0108,
+      "cv_pr_auc_mean": 0.2154,
+      "best_params": {
+        "C": 0.001,
+        "class_weight": "balanced"
+      },
+      "search_seconds": 3.2
+    },
+    "svm_rbf": {
+      "cv_roc_auc_mean": 0.5229,
+      "cv_roc_auc_std": 0.0225,
+      "cv_roc_auc_se": 0.0112,
+      "cv_pr_auc_mean": 0.2159,
+      "best_params": {
+        "C": 0.6848,
+        "class_weight": "balanced",
+        "gamma": 0.0012
+      },
+      "search_seconds": 41.4
+    },
+    "random_forest": {
+      "cv_roc_auc_mean": 0.5251,
+      "cv_roc_auc_std": 0.0273,
+      "cv_roc_auc_se": 0.0137,
+      "cv_pr_auc_mean": 0.2215,
+      "best_params": {
+        "class_weight": "balanced_subsample",
+        "max_depth": 12,
+        "max_features": "sqrt",
+        "min_samples_leaf": 14
+      },
+      "search_seconds": 66.3
+    },
+    "gradient_boosting": {
+      "cv_roc_auc_mean": 0.5153,
+      "cv_roc_auc_std": 0.0207,
+      "cv_roc_auc_se": 0.0104,
+      "cv_pr_auc_mean": 0.2071,
+      "best_params": {
+        "learning_rate": 0.0122,
+        "max_depth": 1,
+        "n_estimators": 109,
+        "subsample": 0.8253
+      },
+      "search_seconds": 38.8
+    },
+    "lightgbm": {
+      "cv_roc_auc_mean": 0.5187,
+      "cv_roc_auc_std": 0.0202,
+      "cv_roc_auc_se": 0.0101,
+      "cv_pr_auc_mean": 0.2167,
+      "best_params": {
+        "class_weight": null,
+        "colsample_bytree": 0.6456,
+        "learning_rate": 0.0625,
+        "min_child_samples": 189,
+        "n_estimators": 237,
+        "num_leaves": 19,
+        "reg_lambda": 0.0085,
+        "subsample": 0.6362,
+        "subsample_freq": 1
+      },
+      "search_seconds": 7.2
+    }
+  },
+  "test_scores_all_models": {
+    "logistic_regression": {
+      "roc_auc": 0.4724,
+      "pr_auc": 0.1881
+    },
+    "svm_rbf": {
+      "roc_auc": 0.4736,
+      "pr_auc": 0.1884
+    },
+    "random_forest": {
+      "roc_auc": 0.494,
+      "pr_auc": 0.2016
+    },
+    "gradient_boosting": {
+      "roc_auc": 0.4722,
+      "pr_auc": 0.1882
+    },
+    "lightgbm": {
+      "roc_auc": 0.5082,
+      "pr_auc": 0.2147
+    }
+  },
+  "threshold": {
+    "value": 0.1624,
+    "oof_train": {
+      "threshold": 0.1624,
+      "accuracy": 0.2004,
+      "precision": 0.2001,
+      "recall": 1.0,
+      "specificity": 0.0005,
+      "f1": 0.3334,
+      "f2": 0.5557,
+      "flagged_rate": 0.9996,
+      "confusion_matrix": {
+        "tn": 3,
+        "fp": 6397,
+        "fn": 0,
+        "tp": 1600
+      }
+    },
+    "f2_flag_everyone": 0.5556,
+    "decision_rule_supported": false
+  },
+  "risk_bands": {
+    "base_rate": 0.2,
+    "lower_below": 0.18,
+    "higher_from": 0.22
+  },
+  "test": {
+    "n": 2000,
+    "positives": 400,
+    "roc_auc": 0.4735,
+    "roc_auc_95ci": [
+      0.4408,
+      0.5061
+    ],
+    "pr_auc": 0.1881,
+    "pr_auc_95ci": [
+      0.1688,
+      0.2141
+    ],
+    "pr_auc_no_skill": 0.2,
+    "brier": 0.1605,
+    "brier_no_skill": 0.16,
+    "brier_uncalibrated": 0.25,
+    "at_threshold": {
+      "threshold": 0.1624,
+      "accuracy": 0.2,
+      "precision": 0.2,
+      "recall": 1.0,
+      "specificity": 0.0,
+      "f1": 0.3333,
+      "f2": 0.5556,
+      "flagged_rate": 1.0,
+      "confusion_matrix": {
+        "tn": 0,
+        "fp": 1600,
+        "fn": 0,
+        "tp": 400
+      }
+    },
+    "at_base_rate": {
+      "threshold": 0.2,
+      "accuracy": 0.5125,
+      "precision": 0.1851,
+      "recall": 0.4225,
+      "specificity": 0.535,
+      "f1": 0.2574,
+      "f2": 0.3363,
+      "flagged_rate": 0.4565,
+      "confusion_matrix": {
+        "tn": 856,
+        "fp": 744,
+        "fn": 231,
+        "tp": 169
+      }
+    },
+    "probability_range": [
+      0.169,
+      0.1989,
+      0.2389
+    ]
+  },
+  "baselines": {
+    "prior_dummy_test_roc_auc": 0.5,
+    "original_project_logreg": {
+      "note": "Original train_model.py as published (scaler fit before split, sugar feature constant 0). Numbers from its notebook output.",
+      "accuracy": 0.5195,
+      "precision": 0.197,
+      "recall": 0.4575,
+      "f1": 0.28
+    }
+  },
+  "permutation_importance": [
+    {
+      "feature": "blood_pressure",
+      "label": "Blood pressure",
+      "mean": 0.0024,
+      "std": 0.0016
+    },
+    {
+      "feature": "crp_level",
+      "label": "CRP",
+      "mean": 0.0016,
+      "std": 0.0008
+    },
+    {
+      "feature": "alcohol",
+      "label": "Alcohol",
+      "mean": 0.0015,
+      "std": 0.0012
+    },
+    {
+      "feature": "homocysteine",
+      "label": "Homocysteine",
+      "mean": 0.0006,
+      "std": 0.0009
+    },
+    {
+      "feature": "family_history",
+      "label": "Family history",
+      "mean": 0.0006,
+      "std": 0.0009
+    },
+    {
+      "feature": "high_bp",
+      "label": "Diagnosed high blood pressure",
+      "mean": 0.0002,
+      "std": 0.0003
+    },
+    {
+      "feature": "diabetes",
+      "label": "Diabetes",
+      "mean": -0.0001,
+      "std": 0.0001
+    },
+    {
+      "feature": "exercise_habits",
+      "label": "Exercise",
+      "mean": -0.0005,
+      "std": 0.0006
+    },
+    {
+      "feature": "cholesterol",
+      "label": "Cholesterol",
+      "mean": -0.0005,
+      "std": 0.0007
+    },
+    {
+      "feature": "smoking",
+      "label": "Smoking",
+      "mean": -0.0012,
+      "std": 0.0013
+    },
+    {
+      "feature": "gender",
+      "label": "Sex",
+      "mean": -0.0025,
+      "std": 0.0047
+    },
+    {
+      "feature": "age",
+      "label": "Age",
+      "mean": -0.0052,
+      "std": 0.0045
+    },
+    {
+      "feature": "stress_level",
+      "label": "Stress",
+      "mean": -0.0068,
+      "std": 0.0061
+    },
+    {
+      "feature": "sugar_consumption",
+      "label": "Sugar intake",
+      "mean": -0.0081,
+      "std": 0.0061
+    },
+    {
+      "feature": "bmi",
+      "label": "BMI",
+      "mean": -0.0135,
+      "std": 0.0121
+    }
+  ],
+  "versions": {
+    "python": "3.13.18",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  },
+  "train_seconds": 171.9
+}
