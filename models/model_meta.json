@@ -1,0 +1,122 @@
+{
+  "model_name": "logistic_regression",
+  "trained_at": "2026-12-07T06:42:28+00:00",
+  "input_features": [
+    "age",
+    "blood_pressure",
+    "cholesterol",
+    "bmi",
+    "crp_level",
+    "homocysteine",
+    "gender",
+    "smoking",
+    "family_history",
+    "diabetes",
+    "high_bp",
+    "exercise_habits",
+    "stress_level",
+    "sugar_consumption",
+    "alcohol"
+  ],
+  "categories": {
+    "gender": [
+      "Female",
+      "Male"
+    ],
+    "smoking": [
+      "No",
+      "Yes"
+    ],
+    "family_history": [
+      "No",
+      "Yes"
+    ],
+    "diabetes": [
+      "No",
+      "Yes"
+    ],
+    "high_bp": [
+      "No",
+      "Yes"
+    ],
+    "exercise_habits": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "stress_level": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "sugar_consumption": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "alcohol": [
+      "None",
+      "Low",
+      "Medium",
+      "High"
+    ]
+  },
+  "threshold": 0.1624,
+  "decision_rule_supported": false,
+  "bands": {
+    "base_rate": 0.2,
+    "lower_below": 0.18,
+    "higher_from": 0.22
+  },
+  "reference_profile": {
+    "age": 49.0,
+    "blood_pressure": 150.0,
+    "cholesterol": 226.0,
+    "bmi": 29.197439,
+    "crp_level": 7.472216,
+    "homocysteine": 12.381936,
+    "gender": "Female",
+    "smoking": "Yes",
+    "family_history": "No",
+    "diabetes": "Yes",
+    "high_bp": "Yes",
+    "exercise_habits": "High",
+    "stress_level": "Medium",
+    "sugar_consumption": "Low",
+    "alcohol": "None"
+  },
+  "training_ranges": {
+    "age": [
+      18.0,
+      80.0
+    ],
+    "blood_pressure": [
+      120.0,
+      180.0
+    ],
+    "cholesterol": [
+      150.0,
+      300.0
+    ],
+    "bmi": [
+      18.0,
+      40.0
+    ],
+    "crp_level": [
+      0.0,
+      15.0
+    ],
+    "homocysteine": [
+      5.0,
+      20.0
+    ]
+  },
+  "data_sha256": "976a5729633b503a782a8778812fd0c2114f9e35bb2c798ba5efa6477e4efdab",
+  "versions": {
+    "python": "3.13.18",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  }
+}

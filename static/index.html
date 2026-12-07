@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heart Risk Check</title>
+  <meta name="description" content="Estimate heart disease risk from 15 health and lifestyle answers, with an honest account of how reliable the estimate is.">
+  <meta name="theme-color" content="#f6f2ea">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/site.css">
+  <script src="/static/js/check.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the form</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/">Heart <span>Risk</span> Check</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/" aria-current="page">Check</a></li>
+          <li><a href="/performance">How well it works</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Heart disease risk estimate</p>
+        <h1>Fifteen questions about your health, and what a statistical model makes of them.</h1>
+      </div>
+      <div>
+        <p class="lede">Answer each question below. You'll get a probability, how it compares with the average person in the data, and which answers moved it most.</p>
+        <p class="note"><strong>Before you start:</strong> on the only data it was trained on, this model cannot tell people with and without heart disease apart better than chance. Treat the result as a demonstration, not as information about you. <a href="/performance">See the evidence</a>.</p>
+      </div>
+    </div>
+
+    <form id="check-form" class="check-form" novalidate aria-describedby="form-status">
+      <div id="error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+        <h2>Some answers need attention</h2>
+        <ul id="error-list"></ul>
+      </div>
+
+      <!-- 1 · Basic details -->
+      <fieldset class="section">
+        <legend class="visually-hidden">Basic details</legend>
+        <div class="section-head" aria-hidden="true">
+          <span class="section-num">01</span>
+          <h2>Basic details</h2>
+          <p>Age, sex and two everyday measurements.</p>
+        </div>
+        <div class="fields">
+          <div class="field" data-field="age">
+            <label for="age">Age</label>
+            <span class="hint" id="age-hint">Whole years.</span>
+            <div class="input-wrap">
+              <input id="age" name="age" type="text" inputmode="numeric" autocomplete="off" aria-describedby="age-hint age-error age-warn">
+              <span class="unit" aria-hidden="true">years</span>
+            </div>
+            <span class="error-msg" id="age-error"></span>
+            <span class="warn-msg" id="age-warn"></span>
+          </div>
+
+          <fieldset class="field" data-field="gender">
+            <legend>Sex</legend>
+            <span class="hint" id="gender-hint">As recorded in the dataset.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="gender-hint gender-error">
+              <label><input type="radio" name="gender" value="Female"><span>Female</span></label>
+              <label><input type="radio" name="gender" value="Male"><span>Male</span></label>
+            </div>
+            <span class="error-msg" id="gender-error"></span>
+          </fieldset>
+
+          <div class="field" data-field="bmi">
+            <label for="bmi">Body mass index (BMI)</label>
+            <span class="hint" id="bmi-hint">Weight in kg divided by height in metres, squared.</span>
+            <div class="input-wrap">
+              <input id="bmi" name="bmi" type="text" inputmode="decimal" autocomplete="off" aria-describedby="bmi-hint bmi-error bmi-warn">
+              <span class="unit" aria-hidden="true">kg/m²</span>
+            </div>
+            <span class="error-msg" id="bmi-error"></span>
+            <span class="warn-msg" id="bmi-warn"></span>
+          </div>
+
+          <div class="field" data-field="blood_pressure">
+            <label for="blood_pressure">Blood pressure (systolic)</label>
+            <span class="hint" id="blood_pressure-hint">The top number, e.g. 128 in 128/82.</span>
+            <div class="input-wrap">
+              <input id="blood_pressure" name="blood_pressure" type="text" inputmode="numeric" autocomplete="off" aria-describedby="blood_pressure-hint blood_pressure-error blood_pressure-warn">
+              <span class="unit" aria-hidden="true">mmHg</span>
+            </div>
+            <span class="error-msg" id="blood_pressure-error"></span>
+            <span class="warn-msg" id="blood_pressure-warn"></span>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- 2 · Medical history -->
+      <fieldset class="section">
+        <legend class="visually-hidden">Medical history</legend>
+        <div class="section-head" aria-hidden="true">
+          <span class="section-num">02</span>
+          <h2>Medical history</h2>
+          <p>Conditions a doctor has diagnosed, and close family.</p>
+        </div>
+        <div class="fields">
+          <fieldset class="field" data-field="high_bp">
+            <legend>Diagnosed with high blood pressure?</legend>
+            <span class="hint" id="high_bp-hint">Hypertension, whether or not it is treated.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="high_bp-hint high_bp-error">
+              <label><input type="radio" name="high_bp" value="No"><span>No</span></label>
+              <label><input type="radio" name="high_bp" value="Yes"><span>Yes</span></label>
+            </div>
+            <span class="error-msg" id="high_bp-error"></span>
+          </fieldset>
+
+          <fieldset class="field" data-field="diabetes">
+            <legend>Diabetes?</legend>
+            <span class="hint" id="diabetes-hint">Type 1 or type 2.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="diabetes-hint diabetes-error">
+              <label><input type="radio" name="diabetes" value="No"><span>No</span></label>
+              <label><input type="radio" name="diabetes" value="Yes"><span>Yes</span></label>
+            </div>
+            <span class="error-msg" id="diabetes-error"></span>
+          </fieldset>
+
+          <fieldset class="field span-2" data-field="family_history">
+            <legend>Heart disease in a parent, brother or sister?</legend>
+            <span class="hint" id="family_history-hint">Any age.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="family_history-hint family_history-error">
+              <label><input type="radio" name="family_history" value="No"><span>No</span></label>
+              <label><input type="radio" name="family_history" value="Yes"><span>Yes</span></label>
+            </div>
+            <span class="error-msg" id="family_history-error"></span>
+          </fieldset>
+        </div>
+      </fieldset>
+
+      <!-- 3 · Lifestyle -->
+      <fieldset class="section">
+        <legend class="visually-hidden">Lifestyle</legend>
+        <div class="section-head" aria-hidden="true">
+          <span class="section-num">03</span>
+          <h2>Lifestyle</h2>
+          <p>Your own rough judgement is fine. There are no exact cut-offs.</p>
+        </div>
+        <div class="fields">
+          <fieldset class="field" data-field="smoking">
+            <legend>Do you smoke?</legend>
+            <span class="hint" id="smoking-hint">Any tobacco, currently.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="smoking-hint smoking-error">
+              <label><input type="radio" name="smoking" value="No"><span>No</span></label>
+              <label><input type="radio" name="smoking" value="Yes"><span>Yes</span></label>
+            </div>
+            <span class="error-msg" id="smoking-error"></span>
+          </fieldset>
+
+          <fieldset class="field" data-field="exercise_habits">
+            <legend>How much do you exercise?</legend>
+            <span class="hint" id="exercise_habits-hint">Compared with most people your age.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="exercise_habits-hint exercise_habits-error">
+              <label><input type="radio" name="exercise_habits" value="Low"><span>Low</span></label>
+              <label><input type="radio" name="exercise_habits" value="Medium"><span>Medium</span></label>
+              <label><input type="radio" name="exercise_habits" value="High"><span>High</span></label>
+            </div>
+            <span class="error-msg" id="exercise_habits-error"></span>
+          </fieldset>
+
+          <fieldset class="field" data-field="stress_level">
+            <legend>Stress level</legend>
+            <span class="hint" id="stress_level-hint">Over the last few months.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="stress_level-hint stress_level-error">
+              <label><input type="radio" name="stress_level" value="Low"><span>Low</span></label>
+              <label><input type="radio" name="stress_level" value="Medium"><span>Medium</span></label>
+              <label><input type="radio" name="stress_level" value="High"><span>High</span></label>
+            </div>
+            <span class="error-msg" id="stress_level-error"></span>
+          </fieldset>
+
+          <fieldset class="field" data-field="sugar_consumption">
+            <legend>Sugar in your diet</legend>
+            <span class="hint" id="sugar_consumption-hint">Sweets, sugary drinks, added sugar.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="sugar_consumption-hint sugar_consumption-error">
+              <label><input type="radio" name="sugar_consumption" value="Low"><span>Low</span></label>
+              <label><input type="radio" name="sugar_consumption" value="Medium"><span>Medium</span></label>
+              <label><input type="radio" name="sugar_consumption" value="High"><span>High</span></label>
+            </div>
+            <span class="error-msg" id="sugar_consumption-error"></span>
+          </fieldset>
+
+          <fieldset class="field span-2" data-field="alcohol">
+            <legend>Alcohol</legend>
+            <span class="hint" id="alcohol-hint">“None” if you don't drink.</span>
+            <div class="segmented" role="radiogroup" aria-describedby="alcohol-hint alcohol-error">
+              <label><input type="radio" name="alcohol" value="None"><span>None</span></label>
+              <label><input type="radio" name="alcohol" value="Low"><span>Low</span></label>
+              <label><input type="radio" name="alcohol" value="Medium"><span>Medium</span></label>
+              <label><input type="radio" name="alcohol" value="High"><span>High</span></label>
+            </div>
+            <span class="error-msg" id="alcohol-error"></span>
+          </fieldset>
+        </div>
+      </fieldset>
+
+      <!-- 4 · Blood markers -->
+      <fieldset class="section">
+        <legend class="visually-hidden">Blood markers</legend>
+        <div class="section-head" aria-hidden="true">
+          <span class="section-num">04</span>
+          <h2>Blood markers</h2>
+          <p>From a recent blood test. The units are on the lab report.</p>
+        </div>
+        <div class="fields">
+          <div class="field" data-field="cholesterol">
+            <label for="cholesterol">Total cholesterol</label>
+            <span class="hint" id="cholesterol-hint">If your report says mmol/L, multiply by 38.67.</span>
+            <div class="input-wrap">
+              <input id="cholesterol" name="cholesterol" type="text" inputmode="numeric" autocomplete="off" aria-describedby="cholesterol-hint cholesterol-error cholesterol-warn">
+              <span class="unit" aria-hidden="true">mg/dL</span>
+            </div>
+            <span class="error-msg" id="cholesterol-error"></span>
+            <span class="warn-msg" id="cholesterol-warn"></span>
+          </div>
+
+          <div class="field" data-field="crp_level">
+            <label for="crp_level">C-reactive protein (CRP)</label>
+            <span class="hint" id="crp_level-hint">A marker of inflammation.</span>
+            <div class="input-wrap">
+              <input id="crp_level" name="crp_level" type="text" inputmode="decimal" autocomplete="off" aria-describedby="crp_level-hint crp_level-error crp_level-warn">
+              <span class="unit" aria-hidden="true">mg/L</span>
+            </div>
+            <span class="error-msg" id="crp_level-error"></span>
+            <span class="warn-msg" id="crp_level-warn"></span>
+          </div>
+
+          <div class="field" data-field="homocysteine">
+            <label for="homocysteine">Homocysteine</label>
+            <span class="hint" id="homocysteine-hint">An amino acid linked to blood vessel health.</span>
+            <div class="input-wrap">
+              <input id="homocysteine" name="homocysteine" type="text" inputmode="decimal" autocomplete="off" aria-describedby="homocysteine-hint homocysteine-error homocysteine-warn">
+              <span class="unit" aria-hidden="true">µmol/L</span>
+            </div>
+            <span class="error-msg" id="homocysteine-error"></span>
+            <span class="warn-msg" id="homocysteine-warn"></span>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="form-actions">
+        <button class="button" type="submit" id="submit">See the estimate</button>
+        <p class="small">Your answers are sent to the server only to compute the estimate. They are not stored.</p>
+      </div>
+      <p id="form-status" class="status-line" role="status" aria-live="polite"></p>
+    </form>
+
+    <section id="result" class="result" tabindex="-1" aria-labelledby="result-title" hidden>
+      <p class="eyebrow" id="result-title">The estimate</p>
+      <div class="result-grid">
+        <div>
+          <p class="figure-pct num" id="r-pct">–</p>
+          <p class="result-level" id="r-level"><span class="level-mark" aria-hidden="true"></span><span id="r-level-text"></span></p>
+          <p class="result-sentence" id="r-sentence"></p>
+
+          <div class="riskbar" aria-hidden="true">
+            <div class="riskbar-track">
+              <div class="riskbar-fill" id="r-bar"></div>
+              <div class="riskbar-avg" id="r-avg"></div>
+            </div>
+            <div class="riskbar-scale">
+              <span class="s-0">0%</span>
+              <span class="s-avg" id="r-avg-label"></span>
+              <span class="s-100">100%</span>
+            </div>
+          </div>
+          <div class="result-warnings" id="r-warnings"></div>
+        </div>
+
+        <div>
+          <div class="factors">
+            <h3>What moved the estimate most</h3>
+            <p>Each answer compared with the most typical answer in the data. Points are percentage points.</p>
+            <ul class="factor-list" id="r-factors"></ul>
+          </div>
+          <div class="trust">
+            <h3>How much to trust this</h3>
+            <p id="r-trust">Very little. See <a href="/performance">how well it works</a>.</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="disclaimer"><strong>This is not a medical diagnosis.</strong> It is a statistical estimate from a model trained on one public dataset, for learning purposes. It can't take your full history into account and shouldn't inform any health decision. If you're worried about your heart, talk to a doctor. If you have chest pain, breathlessness or pain spreading to your arm or jaw, call emergency services.</p>
+
+      <div class="form-actions">
+        <button class="button button-quiet" type="button" id="edit">Change answers</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Heart Risk Check is an open-source learning project. The model, data and evaluation are documented in the <a href="/performance">performance notes</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

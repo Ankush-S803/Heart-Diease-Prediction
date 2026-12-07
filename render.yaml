@@ -1,0 +1,23 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
+# Free plan: 512 MB RAM, 0.1 CPU, sleeps after 15 min without traffic.
+services:
+  - type: web
+    name: heart-risk-check
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: TRUST_PROXY        # Render's proxy sets X-Forwarded-For
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: RATE_LIMIT
+        value: "30"
+      - key: LOG_LEVEL
+        value: info
+      - key: ALLOWED_ORIGINS    # only if another site must call the API; leave empty otherwise
+        sync: false

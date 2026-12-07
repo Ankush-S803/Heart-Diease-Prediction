@@ -1,0 +1,39 @@
+# Manual deploy to a Hugging Face Docker Space.
+# Setup (once): create the Space with SDK "Docker", then add repository secret
+# HF_TOKEN (a write token) and repository variable HF_SPACE (e.g. "you/heart-risk-check").
+name: Deploy to Hugging Face Spaces
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble Space contents
+        run: |
+          mkdir space
+          cp -r app static models reports Dockerfile gunicorn.conf.py requirements.txt .dockerignore LICENSE space/
+          cp deploy/huggingface/README.md space/README.md
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "huggingface_hub>=0.30"
+      - name: Upload (handles binary files without git-lfs)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          HfApi(token=os.environ["HF_TOKEN"]).upload_folder(
+              folder_path="space", repo_id=os.environ["HF_SPACE"], repo_type="space",
+              commit_message=f"Deploy {os.environ['GITHUB_SHA'][:7]}",
+              delete_patterns=["*"],  # mirror exactly
+          )
+          PY

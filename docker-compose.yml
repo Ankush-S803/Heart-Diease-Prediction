@@ -1,0 +1,10 @@
+# One command to run the app locally:  docker compose up --build
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      WEB_CONCURRENCY: "1"
+      RATE_LIMIT: "30"
+      LOG_LEVEL: "info"

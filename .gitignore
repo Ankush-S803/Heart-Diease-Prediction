@@ -1,4 +1,10 @@
 __pycache__/
 *.pyc
 .env
+.env.*
 .venv/
+.pytest_cache/
+.coverage
+# Raw data is not committed (see data/README.md)
+data/*
+!data/README.md
