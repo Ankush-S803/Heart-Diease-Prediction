@@ -334,6 +334,8 @@ def main() -> None:
         "decision_rule_supported": decision_rule_supported,
         "bands": bands,
         "reference_profile": reference,
+        "training_ranges": {c: [float(np.floor(X_train[c].min() * 10) / 10), float(np.ceil(X_train[c].max() * 10) / 10)]
+                            for c in NUMERIC_INPUTS},
         "data_sha256": data_sha,
         "versions": versions,
     }

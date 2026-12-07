@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How well it works · Heart Risk Check</title>
+  <meta name="description" content="The real test results for the Heart Risk Check model: ROC-AUC, precision, recall, calibration, and what they mean.">
+  <meta name="theme-color" content="#f6f2ea">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/site.css">
+  <script src="/static/js/performance.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/">Heart <span>Risk</span> Check</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/">Check</a></li>
+          <li><a href="/performance" aria-current="page">How well it works</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Model performance</p>
+        <h1>How well it works: not better than chance, on this data.</h1>
+      </div>
+      <div>
+        <p class="lede">These are the results on <span data-m="test_n">2,000</span> people the model never saw during training, measured once, after every modelling decision was made.</p>
+      </div>
+    </div>
+
+    <dl class="perf-summary">
+      <div><dt>ROC-AUC</dt><dd class="num"><span data-m="roc_auc">–</span><small>0.50 is a coin toss, 1.00 is perfect</small></dd></div>
+      <div><dt>PR-AUC</dt><dd class="num"><span data-m="pr_auc">–</span><small>No-skill: <span data-m="pr_auc_no_skill">–</span></small></dd></div>
+      <div><dt>Brier score</dt><dd class="num"><span data-m="brier">–</span><small>Guessing <span data-m="base_rate_pct">20%</span> for all: <span data-m="brier_no_skill">–</span></small></dd></div>
+      <div><dt>Range of estimates</dt><dd class="num"><span data-m="prob_range">–</span><small>For every test person</small></dd></div>
+    </dl>
+
+    <section class="prose-section" aria-labelledby="h-short">
+      <h2 id="h-short">The short answer</h2>
+      <p>The model can't separate people with heart disease from people without it any better than chance. Its ROC-AUC on held-out data is <strong data-m="roc_auc">–</strong>, with a 95% confidence interval of <span data-m="roc_auc_ci">–</span>. That interval includes 0.50, the score of random guessing.</p>
+      <p>This is not a modelling failure that more tuning could fix. Five different model families, each tuned with cross-validation, all score between 0.51 and 0.53 on the training data. On its own, no single input in the dataset separates the two groups (the best manages 0.515). The data looks synthetic: every measurement is spread almost evenly across its range, with no link to the outcome.</p>
+      <p>Because the probabilities are calibrated, the model does the honest thing with no signal: it gives almost everyone something close to the <span data-m="base_rate_pct">20%</span> base rate.</p>
+    </section>
+
+    <section class="prose-section" aria-labelledby="h-test">
+      <h2 id="h-test">Test results in detail</h2>
+      <p>A yes/no decision needs a threshold. The rule is to pick the threshold that maximises F2, which counts a missed case twice as heavily as a false alarm. On this data that rule ends up flagging <em>everyone</em>, so the app shows no yes/no verdict. The second row shows the simpler rule “flag anyone above the average risk”.</p>
+      <div class="table-scroll">
+        <table>
+          <caption>Held-out test set, <span data-m="test_n">2,000</span> people, <span data-m="test_pos">400</span> with heart disease</caption>
+          <thead>
+            <tr><th scope="col">Decision rule</th><th scope="col" class="n">Accuracy</th><th scope="col" class="n">Precision</th><th scope="col" class="n">Recall</th><th scope="col" class="n">Specificity</th><th scope="col" class="n">F1</th><th scope="col" class="n">Flagged</th></tr>
+          </thead>
+          <tbody id="t-rules">
+            <tr><th scope="row">F2-optimal threshold (<span data-m="thr">–</span>)</th><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+            <tr><th scope="row">Above average (<span data-m="base_rate_pct">20%</span>)</th><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="plots">
+        <figure>
+          <img src="/reports/roc_curve.svg" width="366" height="323" alt="ROC curve of the model on the test set. The curve lies on, and slightly below, the diagonal chance line.">
+          <figcaption><strong>ROC curve.</strong> A useful model bows towards the top left. This one follows the chance diagonal.</figcaption>
+        </figure>
+        <figure>
+          <img src="/reports/pr_curve.svg" width="366" height="323" alt="Precision-recall curve. Precision stays at about 0.2, the share of people with heart disease, for every recall level.">
+          <figcaption><strong>Precision-recall curve.</strong> Precision stays at the 20% base rate whatever the recall.</figcaption>
+        </figure>
+        <figure>
+          <img src="/reports/confusion_matrix.svg" width="410" height="294" alt="Confusion matrix at the 20% threshold: 856 true negatives, 744 false alarms, 231 missed cases, 169 caught cases.">
+          <figcaption><strong>Confusion matrix</strong> at the 20% “above average” threshold. It catches 42% of cases, but flags almost half of everyone to do it.</figcaption>
+        </figure>
+        <figure>
+          <img src="/reports/calibration_curve.svg" width="366" height="323" alt="Calibration plot. All predicted probabilities cluster between 17% and 24%, close to the observed 20% rate.">
+          <figcaption><strong>Calibration.</strong> Predicted and observed rates agree, but only because every prediction is close to 20%.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="prose-section" aria-labelledby="h-models">
+      <h2 id="h-models">Models compared</h2>
+      <p>Each model was tuned with a randomised search under stratified 5-fold cross-validation on the training split (8,000 people). The rule: take the best average ROC-AUC, then choose the <em>simplest</em> model within one standard error of it. All five were within one standard error, so logistic regression was chosen.</p>
+      <div class="table-scroll">
+        <table>
+          <caption>Cross-validated scores on the training split (mean ± standard deviation over 5 folds)</caption>
+          <thead>
+            <tr><th scope="col">Model</th><th scope="col" class="n">CV ROC-AUC</th><th scope="col" class="n">CV PR-AUC</th><th scope="col" class="n">Test ROC-AUC</th></tr>
+          </thead>
+          <tbody id="t-models">
+            <tr><th scope="row">Logistic regression</th><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+            <tr><th scope="row">SVM (RBF)</th><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+            <tr><th scope="row">Random forest</th><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+            <tr><th scope="row">Gradient boosting</th><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+            <tr><th scope="row">LightGBM</th><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="plots">
+        <figure>
+          <img src="/reports/model_comparison.svg" width="438" height="237" alt="Dot plot of cross-validated ROC-AUC for five models. All lie between 0.515 and 0.525 with overlapping error bars that cross 0.5.">
+          <figcaption><strong>Model comparison.</strong> The differences are smaller than the fold-to-fold noise.</figcaption>
+        </figure>
+        <figure>
+          <img src="/reports/feature_importance.svg" width="499" height="337" alt="Permutation importance for the 15 inputs. Every value is within ±0.025 of zero, with error bars crossing zero.">
+          <figcaption><strong>Permutation importance.</strong> How much the test ROC-AUC drops when an input is shuffled. Every input is within noise of zero.</figcaption>
+        </figure>
+        <figure>
+          <img src="/reports/threshold_curve.svg" width="398" height="280" alt="Recall and precision against threshold. Precision stays near 0.2 while recall falls from 1 to 0 as the threshold rises.">
+          <figcaption><strong>Threshold trade-off.</strong> Raising the threshold gives up recall without buying precision.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="prose-section" aria-labelledby="h-limits">
+      <h2 id="h-limits">Limitations</h2>
+      <p>The dataset is a public Kaggle file of <span data-m="rows">10,000</span> records, and its patterns don't resemble real clinical data. For example, the model currently treats being male as slightly <em>lowering</em> risk, the opposite of the medical evidence. Nothing the app shows should be read as information about a real person.</p>
+      <p>The pipeline is built to be reused. With a real clinical dataset, the same training, calibration, evaluation and app would work unchanged, and this page would update from the new <code>metrics.json</code>.</p>
+      <p><strong>This is not a medical diagnosis.</strong> If you're worried about your heart, talk to a doctor.</p>
+      <p class="hint" style="margin-top:1.5rem">Report generated <span data-m="generated_at">–</span>. The raw numbers are in <a href="/reports/metrics.json">metrics.json</a>.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Heart Risk Check is an open-source learning project. Not a medical device.</p>
+    </div>
+  </footer>
+</body>
+</html>

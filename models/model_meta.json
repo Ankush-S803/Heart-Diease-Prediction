@@ -1,6 +1,6 @@
 {
   "model_name": "logistic_regression",
-  "trained_at": "2026-12-07T06:24:52+00:00",
+  "trained_at": "2026-12-07T06:29:41+00:00",
   "input_features": [
     "age",
     "blood_pressure",
@@ -84,6 +84,32 @@
     "stress_level": "Medium",
     "sugar_consumption": "Low",
     "alcohol": "None"
+  },
+  "training_ranges": {
+    "age": [
+      18.0,
+      80.0
+    ],
+    "blood_pressure": [
+      120.0,
+      180.0
+    ],
+    "cholesterol": [
+      150.0,
+      300.0
+    ],
+    "bmi": [
+      18.0,
+      40.0
+    ],
+    "crp_level": [
+      0.0,
+      15.0
+    ],
+    "homocysteine": [
+      5.0,
+      20.0
+    ]
   },
   "data_sha256": "976a5729633b503a782a8778812fd0c2114f9e35bb2c798ba5efa6477e4efdab",
   "versions": {

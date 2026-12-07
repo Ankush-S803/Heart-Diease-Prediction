@@ -1,0 +1,4 @@
+Public Sans (https://github.com/uswds/public-sans) and Source Serif 4
+(https://github.com/adobe-fonts/source-serif) are licensed under the
+SIL Open Font License, Version 1.1: https://openfontlicense.org
+The .woff2 files here are the Latin subsets served by Google Fonts.

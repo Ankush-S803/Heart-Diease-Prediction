@@ -75,8 +75,19 @@ class Predictor:
         else:
             level = "average"
 
+        warnings = []
+        for f, (lo, hi) in self.meta.get("training_ranges", {}).items():
+            if not lo <= record[f] <= hi:
+                warnings.append({
+                    "feature": f,
+                    "label": LABELS[f],
+                    "message": f"{LABELS[f]} is outside the range in the training data "
+                               f"({lo:g} to {hi:g}), so the estimate is an extrapolation.",
+                })
+
         supported = bool(self.meta.get("decision_rule_supported"))
         return {
+            "warnings": warnings,
             "probability": round(p, 4),
             "probability_pct": round(p * 100, 1),
             "risk_level": level,

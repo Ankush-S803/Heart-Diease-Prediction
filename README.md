@@ -4,7 +4,7 @@ A small web app that estimates the chance of heart disease from 15 health and
 lifestyle answers, built with scikit-learn and FastAPI.
 
 > **Read this first.** On the dataset this project uses, no model we tried does
-> better than chance (test ROC-AUC 0.47, 95% CI 0.44–0.51). The app is a sound,
+> better than chance (test ROC-AUC 0.473, 95% CI 0.441–0.506). The app is a sound,
 > honestly evaluated ML pipeline, but its estimates are **not informative**
 > about any real person. See the [model card](#model-card).
 
@@ -112,7 +112,7 @@ Held-out test set (2,000 rows, 400 positive), calibrated logistic regression:
 
 | Metric | Value | No-skill reference |
 |---|---|---|
-| ROC-AUC | **0.474** (95% CI 0.441–0.506) | 0.500 |
+| ROC-AUC | **0.473** (95% CI 0.441–0.506) | 0.500 |
 | PR-AUC | 0.188 (95% CI 0.169–0.214) | 0.200 |
 | Brier score | 0.1605 | 0.1600 |
 | Predicted probabilities | 16.9% – 23.9% (median 19.9%) | 20% |
